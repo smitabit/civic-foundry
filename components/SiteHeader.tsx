@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,10 +15,15 @@ export default function SiteHeader({ children }: Props) {
 						href="/"
 						className="group inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-400 dark:hover:text-cyan-300"
 					>
-						<span className="inline-flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-600 text-xs font-bold text-white shadow-md shadow-indigo-500/30">
-							CF
-						</span>
-						<span className="hidden sm:inline">Civic Foundry</span>
+						<Image
+							src="/civic-foundry-shield.png"
+							alt="Civic Foundry"
+							width={32}
+							height={32}
+							className="size-8 rounded-lg object-contain shadow-md shadow-indigo-500/20"
+							priority
+						/>
+						<span className="hidden text-base font-bold sm:inline">Civic Foundry</span>
 					</Link>
 					<nav className="flex items-center gap-4 text-sm font-semibold">
 						<Link
