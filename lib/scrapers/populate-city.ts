@@ -4,6 +4,7 @@ dotenv.config({ path: resolve(process.cwd(), ".env.local") });
 
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
+import { ALLOWED_SIGNAL_TYPES } from "../intelligence-ui.js";
 
 const PERPLEXITY_URL = "https://api.perplexity.ai/chat/completions";
 const PERPLEXITY_MODEL = "sonar";
@@ -195,9 +196,9 @@ async function structureWithClaude(
   ],
   "signals": [
     {
-      "signal_type": "one of: leadership_change | budget_approved | rfp_published | strategic_plan | news | grant_awarded | contract_expiring",
+      "signal_type": "one of: leadership_change | budget_approved | rfp_published | strategic_plan | policy_change | operational_pressure | news | grant_awarded | contract_expiring",
       "title": "concise headline under 10 words",
-      "summary": "2-3 sentences on why this matters for a govtech startup",
+      "summary": "3-4 sentences: what happened, city operations impact, GovTech founder implications",
       "published_date": "YYYY-MM-DD format or null",
       "relevance_score": number between 1 and 10
     }
@@ -414,15 +415,7 @@ async function writeToSupabase(
 		}
 	}
 
-	const allowed = new Set([
-		"leadership_change",
-		"budget_approved",
-		"rfp_published",
-		"strategic_plan",
-		"news",
-		"grant_awarded",
-		"contract_expiring",
-	]);
+	const allowed = ALLOWED_SIGNAL_TYPES;
 	const signalRowsRaw = Array.isArray(payload.signals) ? payload.signals : [];
 	const signalRows = signalRowsRaw
 		.map((s) => {

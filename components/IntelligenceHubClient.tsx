@@ -1,9 +1,12 @@
 "use client";
 
+import WaitlistCta from "@/components/WaitlistCta";
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
+import type { GlobalSignalFeedItem } from "@/lib/fetch-global-signal-feed";
 import {
 	formatSignalDate,
+	formatSignalTypeLabel,
 	priorityBadgeClass,
 	signalTypeBadgeClass,
 } from "@/lib/intelligence-ui";
@@ -20,16 +23,7 @@ type WatchRow = {
 	signals_this_week: number;
 };
 
-type SignalRow = {
-	id: string;
-	city_id: string;
-	signal_type: string;
-	title: string;
-	summary: string;
-	published_date: string;
-	relevance_score: number;
-	city?: CityMini | null;
-};
+type SignalRow = GlobalSignalFeedItem;
 
 function RelevanceDots({ score }: { score: number }) {
 	const n = Math.min(10, Math.max(1, Math.round(score)));
@@ -55,15 +49,15 @@ function SignalFeedItem({ s }: { s: SignalRow }) {
 		<article className="rounded-xl border border-white/50 bg-white/80 p-4 shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-slate-950/50">
 			<div className="flex flex-wrap items-center gap-2">
 				<span
-					className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold capitalize ring-1 ${signalTypeBadgeClass(s.signal_type)}`}
+					className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${signalTypeBadgeClass(s.signal_type)}`}
 				>
-					{s.signal_type.replace(/_/g, " ")}
+					{formatSignalTypeLabel(s.signal_type)}
 				</span>
 				<span className="text-xs font-medium text-slate-500 dark:text-slate-400">
 					{place}
 				</span>
 				<span className="text-xs text-slate-400">
-					{formatSignalDate(s.published_date)}
+					{formatSignalDate(s.published_date, s.summary)}
 				</span>
 				<RelevanceDots score={s.relevance_score} />
 			</div>
@@ -73,15 +67,28 @@ function SignalFeedItem({ s }: { s: SignalRow }) {
 			<p className="mt-1 text-sm text-slate-600 dark:text-slate-300 line-clamp-3">
 				{s.summary}
 			</p>
+			{s.source_url ? (
+				<a
+					href={s.source_url}
+					target="_blank"
+					rel="noopener noreferrer"
+					className="mt-2 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-cyan-400"
+				>
+					Source →
+				</a>
+			) : null}
 		</article>
 	);
 }
 
-export default function IntelligenceHubClient() {
+type Props = {
+	initialSignalFeed: SignalRow[];
+};
+
+export default function IntelligenceHubClient({ initialSignalFeed }: Props) {
 	const [email, setEmail] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [watchlist, setWatchlist] = useState<WatchRow[]>([]);
-	const [signalFeed, setSignalFeed] = useState<SignalRow[]>([]);
 	const [loadError, setLoadError] = useState<string | null>(null);
 
 	const [modalOpen, setModalOpen] = useState(false);
@@ -107,18 +114,15 @@ export default function IntelligenceHubClient() {
 			const data = (await res.json()) as {
 				ok?: boolean;
 				watchlist?: WatchRow[];
-				signal_feed?: SignalRow[];
 				error?: string;
 			};
 			if (!res.ok || !data.ok) {
 				throw new Error(data.error ?? "Failed to load");
 			}
 			setWatchlist(data.watchlist ?? []);
-			setSignalFeed(data.signal_feed ?? []);
 		} catch (e) {
 			setLoadError(e instanceof Error ? e.message : "Failed to load watchlist");
 			setWatchlist([]);
-			setSignalFeed([]);
 		} finally {
 			setLoading(false);
 		}
@@ -179,8 +183,6 @@ export default function IntelligenceHubClient() {
 		loadWatchlist,
 	]);
 
-	const canShowData = useMemo(() => watchlist.length > 0 || signalFeed.length > 0, [watchlist.length, signalFeed.length]);
-
 	return (
 		<>
 			<div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
@@ -235,8 +237,7 @@ export default function IntelligenceHubClient() {
 						)}
 
 						<div className="mt-8 space-y-4">
-							{canShowData &&
-								watchlist.map((w) => {
+							{watchlist.map((w) => {
 									const c = w.city;
 									const label =
 										c?.city_name && c?.state
@@ -296,15 +297,18 @@ export default function IntelligenceHubClient() {
 							Latest buying signals
 						</h2>
 						<p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-							Up to 20 recent signals across your watchlist cities.
+							10 most recent signals across focus cities.
 						</p>
 						<div className="mt-6 space-y-4">
-							{signalFeed.map((s) => (
+							{initialSignalFeed.map((s) => (
 								<SignalFeedItem key={s.id} s={s} />
 							))}
-							{canShowData && signalFeed.length === 0 && (
+							{initialSignalFeed.length === 0 && (
 								<p className="text-sm text-slate-500">No signals yet.</p>
 							)}
+						</div>
+						<div className="mt-6 flex justify-center">
+							<WaitlistCta source="intelligence_hub" />
 						</div>
 					</section>
 				</div>

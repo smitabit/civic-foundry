@@ -9,7 +9,9 @@
     "start": "next start",
     "lint": "eslint",
     "populate:city": "node --loader ts-node/esm lib/scrapers/populate-city.ts",
-    "populate:batch": "node --loader ts-node/esm lib/scrapers/populate-batch.ts"
+    "populate:batch": "node --loader ts-node/esm lib/scrapers/populate-batch.ts",
+    "refresh:signals": "node --loader ts-node/esm lib/scrapers/refresh-signals-weekly.ts",
+    "debug:refresh:city": "node --loader ts-node/esm lib/scrapers/debug-refresh-one-city.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.56.0",

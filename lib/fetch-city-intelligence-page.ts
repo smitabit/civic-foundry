@@ -1,3 +1,5 @@
+import { isFeaturedCityName } from "@/lib/featured-cities";
+import { sortSignalsByPublishedDateDesc } from "@/lib/intelligence-ui";
 import { createSupabaseAdmin } from "@/lib/supabase";
 
 export type CityIntelligencePayload = {
@@ -20,6 +22,10 @@ export async function fetchCityIntelligencePage(
 		.maybeSingle();
 
 	if (cErr || !city) {
+		return null;
+	}
+
+	if (!isFeaturedCityName(String((city as { city_name?: string }).city_name ?? ""))) {
 		return null;
 	}
 
@@ -47,7 +53,9 @@ export async function fetchCityIntelligencePage(
 		city: city as Record<string, unknown>,
 		contacts: (contactsRes.data ?? []) as Record<string, unknown>[],
 		orgChart: (orgRes.data ?? []) as Record<string, unknown>[],
-		signals: (signalsRes.data ?? []) as Record<string, unknown>[],
+		signals: sortSignalsByPublishedDateDesc(
+			(signalsRes.data ?? []) as Record<string, unknown>[]
+		),
 		budgetCycle: (budgetRes.data as Record<string, unknown> | null) ?? null,
 	};
 }

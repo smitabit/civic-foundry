@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
+import { isFeaturedCityName } from "@/lib/featured-cities";
 import { createSupabaseAdmin } from "@/lib/supabase";
 import { isUuid } from "@/lib/uuid";
-import { startOfUtcWeekDateString } from "@/lib/intelligence-ui";
+import {
+	sortSignalsByPublishedDateDesc,
+	startOfUtcWeekDateString,
+} from "@/lib/intelligence-ui";
 
 export const runtime = "nodejs";
 
@@ -58,6 +62,24 @@ export async function POST(request: Request) {
 
 	try {
 		const supabase = createSupabaseAdmin();
+
+		const { data: cityRow, error: cityErr } = await supabase
+			.from("city_profiles")
+			.select("city_name")
+			.eq("id", city_id)
+			.maybeSingle();
+		if (cityErr) {
+			return NextResponse.json({ ok: false, error: cityErr.message }, { status: 500 });
+		}
+		if (
+			!cityRow ||
+			!isFeaturedCityName(String((cityRow as { city_name?: string }).city_name ?? ""))
+		) {
+			return NextResponse.json(
+				{ ok: false, error: "That city is not available yet." },
+				{ status: 400 }
+			);
+		}
 
 		// Avoid upsert + ON CONFLICT: older tables may lack UNIQUE(founder_email, city_id).
 		const { data: existing, error: findErr } = await supabase
@@ -147,7 +169,8 @@ export async function GET(request: Request) {
 
 		const weekStart = startOfUtcWeekDateString();
 
-		const watchlist = await Promise.all(
+		const watchlist = (
+			await Promise.all(
 			list.map(async (raw) => {
 				const w = raw as {
 					id: string;
@@ -178,7 +201,13 @@ export async function GET(request: Request) {
 					signals_this_week: count ?? 0,
 				};
 			})
-		);
+		)
+		).filter((w) => {
+			const name = String(
+				(w.city as { city_name?: string } | undefined)?.city_name ?? ""
+			);
+			return isFeaturedCityName(name);
+		});
 
 		let signal_feed: Record<string, unknown>[] = [];
 		if (cityIds.length) {
@@ -188,13 +217,15 @@ export async function GET(request: Request) {
 				.in("city_id", cityIds)
 				.order("published_date", { ascending: false })
 				.limit(20);
-			signal_feed = (feed ?? []).map((s) => {
-				const row = s as { city_id: string };
-				return {
-					...row,
-					city: citiesMap.get(row.city_id) ?? null,
-				};
-			}) as Record<string, unknown>[];
+			signal_feed = sortSignalsByPublishedDateDesc(
+				(feed ?? []).map((s) => {
+					const row = s as { city_id: string };
+					return {
+						...row,
+						city: citiesMap.get(row.city_id) ?? null,
+					};
+				}) as Record<string, unknown>[]
+			);
 		}
 
 		return NextResponse.json({

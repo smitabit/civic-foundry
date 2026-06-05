@@ -1,5 +1,9 @@
 "use server";
 
+import {
+	fetchFeaturedCityIds,
+	filterFeaturedCities,
+} from "@/lib/featured-cities";
 import { createSupabaseAdmin } from "@/lib/supabaseAdmin";
 import {
 	normalizeUseCaseRows,
@@ -59,7 +63,9 @@ export async function getIntakeFormOptions(): Promise<IntakeOptionsResult> {
 	if (citiesRes.error) {
 		errParts.push(`Cities: ${friendlySupabaseNetworkError(citiesRes.error.message)}`);
 	} else {
-		cities = (citiesRes.data ?? []) as CityProfileRow[];
+		cities = filterFeaturedCities(
+			(citiesRes.data ?? []) as CityProfileRow[]
+		);
 	}
 
 	let ucRes = await supabase
